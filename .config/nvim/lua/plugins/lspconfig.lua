@@ -42,18 +42,6 @@ return {
           on_dir(util.root_pattern(".graphqlrc*", ".graphql.config.*", "graphql.config.*")(fname))
         end,
       },
-      sourcekit = {
-        cmd = { "xcrun", "sourcekit-lsp" },
-        filetypes = { "swift", "objective-c", "objective-cpp" },
-        root_dir = util.root_pattern("Package.swift", ".git"),
-        capabilities = {
-          workspace = {
-            didChangeWatchedFiles = {
-              dynamicRegistration = true,
-            },
-          },
-        },
-      },
       kotlin_language_server = {
         cmd = { "kotlin-language-server" },
         filetypes = { "kotlin" },

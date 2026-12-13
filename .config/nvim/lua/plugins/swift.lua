@@ -1,3 +1,36 @@
+-- Swift / iOS development: sourcekit-lsp + xcodebuild.nvim
+--
+-- ONE-TIME MACHINE SETUP
+--   1. Install Xcode (App Store), open it once, then:
+--        sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+--      sourcekit-lsp ships with Xcode and is run through `xcrun` (not Mason).
+--   2. brew install xcode-build-server   # lets sourcekit-lsp understand .xcodeproj projects
+--      brew install xcbeautify           # pretty build logs for xcodebuild.nvim
+--   3. Restart Neovim and run :Lazy sync (installs xcodebuild.nvim, nui.nvim, swift parser).
+--
+-- PER-PROJECT SETUP (once per Xcode project, from the folder holding the .xcodeproj)
+--   1. Generate buildServer.json so the LSP knows the project's build settings:
+--        xcode-build-server config -project MyApp.xcodeproj -scheme MyApp
+--      (with a workspace: -workspace MyApp.xcworkspace -scheme MyApp)
+--      It holds absolute paths, so add buildServer.json and .nvim/ to .gitignore.
+--   2. Open nvim in that folder and run :XcodebuildSetup to pick the scheme and simulator.
+--   3. Build once (<leader>Xb). sourcekit-lsp reads Xcode's index, so go-to-definition
+--      across files only works after a build.
+--
+-- KEYMAPS (<leader> is Space)
+--   <leader>Xb  build only (does NOT install)    <leader>Xr  build, install and launch
+--   <leader>Xt  run tests                        <leader>Xd  select simulator
+--   <leader>Xs  select scheme                    <leader>Xl  toggle build logs
+--   <leader>XX  picker with every action (install, run without building, clean, ...)
+--   Without a key: :XcodebuildInstallApp, :XcodebuildRun, :XcodebuildCleanBuild
+--   LSP (LazyVim defaults): gd definition, gr references, K docs, <leader>ca code action,
+--   <leader>cr rename, ]d / [d next / previous diagnostic.
+--
+-- TROUBLESHOOTING
+--   Wrong or missing completions: build once, then :LspRestart.
+--   New file not recognised: add it to the target in Xcode, rebuild.
+--   Scheme or project path changed: rerun `xcode-build-server config ...`.
+--   Check the LSP: :LspInfo or :checkhealth vim.lsp. Check the plugin: :checkhealth xcodebuild.
 return {
   {
     "neovim/nvim-lspconfig",

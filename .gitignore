@@ -6,6 +6,7 @@
 !.gitignore
 !.tmux.conf
 !.ideavimrc
+!.zshrc
 !.config
 !.config/nvim
 

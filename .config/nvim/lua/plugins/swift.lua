@@ -58,6 +58,22 @@ return {
     ft = { "swift", "objc", "objcpp" },
     cmd = { "XcodebuildSetup", "XcodebuildPicker" },
     dependencies = { "folke/snacks.nvim", "MunifTanjim/nui.nvim" },
+    init = function()
+      -- sourcekit-lsp gets build settings from xcode-build-server, which reads Xcode's last
+      -- build. Files opened before a build stay without diagnostics until it restarts.
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "XcodebuildBuildFinished",
+        desc = "Restart sourcekit-lsp so open buffers use the new build settings",
+        callback = function(event)
+          if event.data and event.data.cancelled then
+            return
+          end
+          if #vim.lsp.get_clients({ name = "sourcekit" }) > 0 then
+            vim.cmd("lsp restart sourcekit")
+          end
+        end,
+      })
+    end,
     opts = {
       integrations = { pymobiledevice = { enabled = false } }, -- simulator only
     },

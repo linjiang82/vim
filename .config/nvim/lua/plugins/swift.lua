@@ -27,10 +27,12 @@
 --   <leader>cr rename, ]d / [d next / previous diagnostic.
 --
 -- TROUBLESHOOTING
---   Wrong or missing completions: build once, then :LspRestart.
+--   No errors or warnings at all in a Swift file: sourcekit-lsp has no build settings for it
+--   yet and only reports syntax errors. Build once; it restarts itself after each build
+--   (autocmd below). By hand: :lsp restart sourcekit
 --   New file not recognised: add it to the target in Xcode, rebuild.
 --   Scheme or project path changed: rerun `xcode-build-server config ...`.
---   Check the LSP: :LspInfo or :checkhealth vim.lsp. Check the plugin: :checkhealth xcodebuild.
+--   Check the LSP: :checkhealth vim.lsp. Check the plugin: :checkhealth xcodebuild.
 return {
   {
     "neovim/nvim-lspconfig",

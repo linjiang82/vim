@@ -30,6 +30,8 @@
 --   No errors or warnings at all in a Swift file: sourcekit-lsp has no build settings for it
 --   yet and only reports syntax errors. Build once; it restarts itself after each build
 --   (autocmd below). By hand: :lsp restart sourcekit
+--   A warning you fixed in another file is still shown: save that file; every open Swift
+--   file is re-checked on save (autocmd below).
 --   New file not recognised: add it to the target in Xcode, rebuild.
 --   Scheme or project path changed: rerun `xcode-build-server config ...`.
 --   Check the LSP: :checkhealth vim.lsp. Check the plugin: :checkhealth xcodebuild.
@@ -59,9 +61,40 @@ return {
     cmd = { "XcodebuildSetup", "XcodebuildPicker" },
     dependencies = { "folke/snacks.nvim", "MunifTanjim/nui.nvim" },
     init = function()
+      local group = vim.api.nvim_create_augroup("swift_sourcekit_refresh", { clear = true })
+
+      -- Neovim re-checks a file only when that file changes, so a fix in one file (e.g. adding
+      -- `nonisolated` to a type) left stale diagnostics in the files that use it. On saving a
+      -- Swift file, ask sourcekit-lsp to re-check every other open Swift file.
+      vim.api.nvim_create_autocmd("BufWritePost", {
+        group = group,
+        pattern = { "*.swift" },
+        desc = "Re-check other open Swift files after a save",
+        callback = function(event)
+          for _, client in ipairs(vim.lsp.get_clients({ name = "sourcekit" })) do
+            -- Neovim sends edits after a short debounce; wait past it so the server has the
+            -- saved file's final text (format-on-save edits it just before the write).
+            local delay = (client.flags.debounce_text_changes or 150) + 100
+            vim.defer_fn(function()
+              if client:is_stopped() then
+                return
+              end
+              for bufnr in pairs(client.attached_buffers) do
+                if bufnr ~= event.buf and vim.api.nvim_buf_is_loaded(bufnr) then
+                  client:request("textDocument/diagnostic", {
+                    textDocument = vim.lsp.util.make_text_document_params(bufnr),
+                  }, nil, bufnr)
+                end
+              end
+            end, delay)
+          end
+        end,
+      })
+
       -- sourcekit-lsp gets build settings from xcode-build-server, which reads Xcode's last
       -- build. Files opened before a build stay without diagnostics until it restarts.
       vim.api.nvim_create_autocmd("User", {
+        group = group,
         pattern = "XcodebuildBuildFinished",
         desc = "Restart sourcekit-lsp so open buffers use the new build settings",
         callback = function(event)
